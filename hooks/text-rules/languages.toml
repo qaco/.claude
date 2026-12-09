@@ -1,0 +1,5 @@
+# The language of a file by its suffix, which decides the rules of rules/ that
+# apply to it besides those of `language: any`.
+cpp = [".c", ".h", ".cc", ".cpp", ".cxx", ".c++", ".hh", ".hpp", ".hxx", ".inc", ".cu", ".ino"]
+python = [".py", ".py3", ".pyi", ".bzl"]
+prose = [".md", ".markdown"]

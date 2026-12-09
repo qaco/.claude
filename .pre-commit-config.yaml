@@ -1,0 +1,11 @@
+# The checks the CI runs, `make check`, before each commit. Installed once per
+# clone by `make setup`.
+repos:
+  - repo: local
+    hooks:
+      - id: check
+        name: make check
+        entry: make check
+        language: system
+        pass_filenames: false
+        always_run: true

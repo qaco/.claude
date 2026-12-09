@@ -1,0 +1,15 @@
+language: comment
+message: 'a comment in French: write comments in English'
+# Two French function words, which an English comment hardly holds: a single
+# accented letter could be a name, such as "Bézier", and a single word an
+# acronym, such as "DES". "aux" is left out: it abbreviates "auxiliary".
+regex: '(?:\b(?:[Ll]es?|[Ll]a|[Dd]es|[Dd]u|[Uu]ne?|[Ee]st|[Ss]ont|[Pp]our|[Aa]vec|[Dd]ans|[Qq]ui|[Qq]ue|[Pp]as|[Ss]ur|[Cc]ette|[Cc]es|[Aa]u)\b.*){2}'
+invalid:
+  - {file: a.cpp, text: "// Le fichier est vide."}
+  - {file: a.py, text: "# Renvoie la liste des fichiers."}
+  - {file: a.py, text: "class C:\n    \"\"\"Une liste des fichiers.\"\"\""}
+valid:
+  - {file: a.cpp, text: "// B\u00e9zier control points"}
+  - {file: a.cpp, text: "// Fall back to the DES cipher"}
+  - {file: a.py, text: "# As in Smith et al."}
+  - {file: a.cpp, text: "// The aux buffer holds the est cost"}

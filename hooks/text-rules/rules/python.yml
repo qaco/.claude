@@ -1,0 +1,17 @@
+language: python
+message: 'assert without message: write assert cond, "what failed"'
+rule:
+  kind: assert_statement
+  not:
+    has: {nthChild: 2}
+invalid:
+  - "    assert x > 0"
+  - "assert f(a, b)"
+  # A parenthesized pair is a tuple, always true.
+  - "assert (x > 0,\n        \"msg\")"
+  - "assert (\n    x > 0\n)"
+valid:
+  - 'assert x > 0, "x is positive"'
+  - "assert f(a), (\n    \"long message\")"
+  - "# assert x is checked upstream"
+  - 's = "assert x"'

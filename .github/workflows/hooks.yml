@@ -1,0 +1,22 @@
+name: Claude hooks CI
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+jobs:
+  hooks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # uv installs francis, which checks the configuration.
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Checks
+        run: make check

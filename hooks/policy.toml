@@ -1,0 +1,313 @@
+# The commands the agent may not run on its own, and those it may run without
+# asking. Each program's tables deny, ask before or allow its subcommands, or
+# any run of it under the key "*", deny winning over ask and ask over allow,
+# and give in `examples` the decision some command lines must get, which `make
+# check` verifies.
+#
+# A mistake here blocks the commands this file covers, or every command when
+# it does not parse.
+
+# A command the guard cannot read, such as `git $x`, is left to the caller's
+# own permissions.
+unknown = "silent"
+unsupported = "silent"
+
+[git.deny]
+commit = {}
+merge = { without_args = ["--abort", "--quit"] }
+cherry-pick = { without_args = ["--abort", "--quit"] }
+revert = { without_args = ["--abort", "--quit"] }
+am = { without_args = ["--abort", "--quit"] }
+push = {}
+send-pack = {}
+http-push = {}
+subtree = { only = ["push"] }
+lfs = { only = ["push"] }
+svn = { only = ["dcommit"] }
+p4 = { only = ["submit"] }
+tag = { with_operands = true, without_args = [
+          "-l", "--list", "--contains", "--no-contains", "--points-at",
+          "--merged", "--no-merged", "-n", "-v", "--verify"] }
+stash = { all_but = ["list", "show"] }
+reflog = { only = ["expire", "delete"] }
+switch = { with_args = ["-C", "--force-create"] }
+checkout = { with_args = ["-B"] }
+branch = { with_args = ["-D", "-f", "--force", "-M", "-C"] }
+pull = {}
+update-ref = {}
+filter-branch = {}
+replace = {}
+rm = { with_args = ["-f", "--force"] }
+mv = { with_args = ["-f", "--force"] }
+
+[git.ask]
+rebase = {}
+reset = {}
+worktree = { only = ["remove"], with_args = ["-f", "--force"] }
+
+[git.allow]
+
+# The working tree and the index.
+status = {}
+diff = { without_args = ["--output", "--ext-diff"] }
+ls-files = {}
+
+# History.
+log = { without_args = ["--output"] }
+show = { without_args = ["--output", "--ext-diff"] }
+blame = {}
+shortlog = {}
+describe = {}
+rev-list = {}
+merge-base = {}
+
+# Objects and references.
+rev-parse = {}
+show-ref = {}
+ls-tree = {}
+cat-file = {}
+
+# Search; -O opens the matches in a pager or a program it names.
+grep = { without_args = ["-O", "--open-files-in-pager"] }
+
+# Listings, and the deletion of a branch git finds merged.
+branch = { with_args = ["--list", "-l", "-a", "--all", "-r", "--remotes",
+                        "--show-current", "--contains", "--merged",
+                        "--no-merged", "-d", "--delete"] }
+tag = { with_args = ["-l", "--list", "--contains", "--no-contains",
+                     "--points-at", "--merged", "--no-merged", "-n", "-v",
+                     "--verify"] }
+stash = { only = ["list", "show"] }
+worktree = { only = ["list"] }
+
+# Staging, which loses no work.
+add = {}
+stage = {}
+update-index = { without_args = ["--assume-unchanged", "--skip-worktree",
+                                 "--force-remove"] }
+restore = { with_args = ["--staged", "-S"], without_args = ["--worktree", "-W"] }
+apply = { with_args = ["--cached", "--index"] }
+rm = { without_args = ["-f", "--force"] }
+mv = { without_args = ["-f", "--force"] }
+
+# Every checkout but a forced one: without -f, git refuses to switch branches
+# over uncommitted changes.
+checkout = { without_args = ["-f", "--force"] }
+
+[git.examples]
+deny = [
+  "git merge --continue",
+  "git cherry-pick abc123",
+  "git stash -m list",
+  "git tag -- -v1",
+  "git rm -rf dir",
+  "git branch -D feature",
+  "git branch --del --force feature",
+  "git branch -df feature",
+]
+ask = [
+  "git rebase main",
+]
+allow = [
+  "git -C repo status",
+  "cd repo && git log --oneline | head -5",
+  "git add -A && git status",
+  "git tag -n v1",
+  "git restore --staged a.py",
+  "git rm -r a",
+  "git checkout HEAD -- a.py",
+  "git branch -d tmp-x",
+]
+silent = [
+  "git $x status",
+  "git -c core.pager=less log",
+  "git merge --abort",
+  "git tag",
+  "git branch -v feature",
+  "git branch --del tmp-x",
+  "git restore a.py",
+  "git restore --staged --worktree a.py",
+  "git checkout -f main",
+  "git cherry-pick --quit",
+  "git update-index --skip-worktree a.py",
+]
+
+[gh.deny]
+pr = { only = ["create", "new", "close", "comment", "edit", "lock", "merge",
+               "ready", "reopen", "revert", "review", "unlock", "update-branch"] }
+issue = { only = ["create", "new", "close", "comment", "delete", "develop",
+                  "edit", "lock", "pin", "reopen", "transfer", "unlock", "unpin"] }
+repo = { only = ["create", "new", "archive", "autolink", "delete", "deploy-key",
+                 "edit", "fork", "rename", "sync", "unarchive"] }
+release = { only = ["create", "new", "delete", "delete-asset", "edit", "upload"] }
+gist = { only = ["create", "new", "delete", "edit", "rename"] }
+label = { only = ["clone", "create", "delete", "edit"] }
+workflow = { only = ["disable", "enable", "run"] }
+run = { only = ["cancel", "delete", "rerun"] }
+cache = { only = ["delete"] }
+secret = { only = ["delete", "remove", "set"] }
+variable = { only = ["delete", "remove", "set"] }
+project = { only = ["close", "copy", "create", "delete", "edit", "field-create",
+                    "field-delete", "item-add", "item-archive", "item-create",
+                    "item-delete", "item-edit", "link", "mark-template", "unlink"] }
+ssh-key = { only = ["add", "delete"] }
+gpg-key = { only = ["add", "delete"] }
+agent-task = { only = ["create"] }
+agent-tasks = { only = ["create"] }
+agent = { only = ["create"] }
+agents = { only = ["create"] }
+skill = { only = ["publish"] }
+skills = { only = ["publish"] }
+codespace = {}
+cs = {}
+copilot = {}
+api = [
+  { with_args = ["-X", "--method", "-f", "--raw-field", "-F", "--field"], without_values = { "-X" = ["GET", "HEAD"], "--method" = ["GET", "HEAD"] } },
+  { with_args = ["--input"] },
+]
+
+[gh.allow]
+pr = { only = ["view", "list", "diff", "checks", "status"] }
+issue = { only = ["view", "list", "status"] }
+run = { only = ["view", "list"] }
+repo = { only = ["view"] }
+search = {}
+api = [
+  { without_args = ["-X", "--method", "-f", "--raw-field", "-F", "--field", "--input", "--hostname"] },
+  { with_values = { "-X" = ["GET", "HEAD"], "--method" = ["GET", "HEAD"] }, without_args = ["-F", "--field", "--input", "--hostname"] },
+]
+
+[gh.examples]
+deny = [
+  "gh pr --repo o/r merge 3",
+  "gh repo deploy-key list",
+  "gh codespace list",
+  "gh run rerun 42 --failed",
+  "gh api repos/o/r/issues -f title=x",
+  "gh api -XPOST repos/o/r/issues",
+  "gh api -X GET --input body.json repos/o/r",
+]
+allow = [
+  "gh pr list --repo o/r",
+  "gh api repos/o/r/pulls/3/comments",
+  "gh api -X GET search/issues -f q=repo:o/r",
+  "gh api -X HEAD repos/o/r",
+]
+silent = [
+  "gh pr checkout 3",
+  "gh api -X GET search/issues -F q=@notes.txt",
+  "gh api --hostname h.example repos/o/r",
+]
+
+# Programs that only read or print, allowed whatever their arguments, or but
+# for the options that write a file, run a program or change the system.
+[cd.allow]
+"*" = {}
+
+[pwd.allow]
+"*" = {}
+
+[echo.allow]
+"*" = {}
+
+[printf.allow]
+"*" = {}
+
+[true.allow]
+"*" = {}
+
+[false.allow]
+"*" = {}
+
+[which.allow]
+"*" = {}
+
+[basename.allow]
+"*" = {}
+
+[dirname.allow]
+"*" = {}
+
+[realpath.allow]
+"*" = {}
+
+[uname.allow]
+"*" = {}
+
+[ls.allow]
+"*" = {}
+
+[ls.examples]
+silent = ["ls | xargs rm"]
+
+[cat.allow]
+"*" = {}
+
+[cat.examples]
+silent = ["cat a > b"]
+
+[head.allow]
+"*" = {}
+
+[wc.allow]
+"*" = {}
+
+[grep.allow]
+"*" = {}
+
+[tail.allow]
+"*" = {}
+
+[stat.allow]
+"*" = {}
+
+[du.allow]
+"*" = {}
+
+[df.allow]
+"*" = {}
+
+[cut.allow]
+"*" = {}
+
+[tr.allow]
+"*" = {}
+
+[diff.allow]
+"*" = {}
+
+[comm.allow]
+"*" = {}
+
+[column.allow]
+"*" = {}
+
+[nl.allow]
+"*" = {}
+
+[jq.allow]
+"*" = {}
+
+[date.allow]
+"*" = { without_args = ["-s", "--set"] }
+
+[file.allow]
+"*" = { without_args = ["-C", "--compile"] }
+
+[tree.allow]
+"*" = { without_args = ["-o"] }
+
+[rg.allow]
+"*" = { without_args = ["--pre", "--search-zip", "-z"] }
+
+[rg.examples]
+allow = ["cd src && rg -n foo | sort | head"]
+
+[find.allow]
+"*" = { without_args = ["-delete", "-fprint", "-fprint0", "-fprintf", "-fls"] }
+
+[find.examples]
+silent = ["find . -name '*.o' -delete"]
+
+[sort.allow]
+"*" = { without_args = ["-o", "--output"] }

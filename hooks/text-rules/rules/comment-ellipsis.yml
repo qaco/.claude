@@ -1,0 +1,18 @@
+language: comment
+message: 'an ellipsis in a comment: finish the sentence'
+# Three dots or the ellipsis character ending a word, not an argument list such
+# as "f(...)" or a range such as "1...n".
+regex: '\w(?:\.\.\.|\N{HORIZONTAL ELLIPSIS})(?:[^\w.]|$)'
+invalid:
+  - {file: a.cpp, text: "int x = 0; // keep going..."}
+  - {file: a.cpp, text: "/* Retry the call… */"}
+  - {file: a.py, text: "# Retry..."}
+  # A docstring counts as a comment.
+  - {file: a.py, text: "def f():\n    \"\"\"Do things...\"\"\""}
+valid:
+  - {file: a.cpp, text: "// f(...) forwards its arguments"}
+  - {file: a.cpp, text: "// Loop over 1...n"}
+  - {file: a.cpp, text: 'auto s = "wait...";'}
+  # A string after the first statement is not a docstring.
+  - {file: a.py, text: "def f():\n    x = 1\n    \"\"\"Later...\"\"\""}
+  - {file: a.md, text: "Le fichier est vide..."}

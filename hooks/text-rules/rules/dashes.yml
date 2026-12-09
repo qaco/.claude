@@ -1,0 +1,11 @@
+language: any
+message: 'an em-dash or en-dash: use a comma, colon, semicolon or parentheses'
+regex: '[\N{EM DASH}\N{EN DASH}]'
+# The dashes are escaped: this file is held to its own rule.
+invalid:
+  - "One idea \U00002014 another."
+  - {file: a.cpp, text: "// Range 1\U000020133"}
+valid:
+  - "Use a comma, or parentheses."
+  # Hyphens, however many.
+  - {file: a.cpp, text: "//===----------===//\n// Pass --verbose."}

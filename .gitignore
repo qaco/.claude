@@ -1,0 +1,18 @@
+# Allowlist: Claude Code keeps sessions, caches and private data here,
+# so only hand-written configuration is versioned
+/*
+!/.gitignore
+!/.github/
+!/.pre-commit-config.yaml
+!/CLAUDE.md
+!/Makefile
+!/README.md
+!/pyproject.toml
+!/settings.json
+!/uv.lock
+!/statusline-command.sh
+!/hooks/
+
+!/skills/
+/skills/synced/
+/skills/*/state

@@ -1,0 +1,13 @@
+[project]
+name = "claude-config"
+version = "0"
+requires-python = ">=3.11"
+dependencies = ["francis"]
+
+[dependency-groups]
+dev = ["pre-commit==4.7.0"]
+
+# uv.lock pins the commit: a change pushed to francis reaches the hooks only
+# through `uv lock --upgrade-package francis`.
+[tool.uv.sources]
+francis = { git = "https://github.com/qaco/francis.git" }

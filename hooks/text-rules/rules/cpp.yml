@@ -1,0 +1,25 @@
+language: cpp
+message: 'assert without message: write assert(cond && "what failed")'
+rule:
+  pattern: assert($$$)
+  not:
+    has:
+      kind: argument_list
+      has:
+        pattern: $COND && $MSG
+        has: {field: right, kind: string_literal}
+invalid:
+  - "assert(x > 0);"
+  - "assert(f(a, b) && g(c));"
+  - 'assert(s == "");'
+  # The suffixes of languages.toml.
+  - {file: a.h, text: "assert(x);"}
+  - {file: a.cu, text: "assert(x);"}
+  - {file: a.hxx, text: "assert(x);"}
+valid:
+  - 'assert(x > 0 && "x is positive");'
+  - "assert(f(a) &&\n       \"f holds\");"
+  - "// assert(x) is checked upstream"
+  - "static_assert(N > 0);"
+  - "my_assert(x);"
+  - {file: a.md, text: "assert(x);"}

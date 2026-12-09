@@ -1,0 +1,15 @@
+# What ast-grep reads as a comment in each language of languages.toml, for the
+# rules of rules/ whose language is "comment".
+cpp:
+  kind: comment
+# A comment, or a docstring: a string that is the first statement of a module,
+# class or function.
+python:
+  any:
+    - kind: comment
+    - kind: string
+      inside:
+        kind: expression_statement
+        nthChild: 1
+        inside:
+          any: [{kind: module}, {kind: block}]

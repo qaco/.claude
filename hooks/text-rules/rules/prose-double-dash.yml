@@ -1,0 +1,12 @@
+language: prose
+message: 'a double hyphen as a dash: use a comma, colon, semicolon or parentheses'
+# Between two words, not an option such as "--verbose".
+regex: '\S -- \S'
+invalid:
+  - "One idea -- another."
+valid:
+  - "Pass --verbose to see more."
+  - "---\ntitle: x\n---"
+  # Only Markdown has prose.
+  - {file: a.py, text: "# Pass -- to stop parsing."}
+  - {file: a.txt, text: "One idea -- another."}

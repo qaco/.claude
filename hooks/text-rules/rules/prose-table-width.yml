@@ -1,0 +1,8 @@
+language: prose
+message: 'a Markdown table wider than 80 columns: use a list instead'
+# A table row, its inline code counted at its width.
+regex: '^(?=\s*\|).{81,}'
+invalid:
+  - "| a |\n|---|\n| xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx |"
+valid:
+  - "| a |\n|---|\n| xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx |"
