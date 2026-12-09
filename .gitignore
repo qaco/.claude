@@ -1,0 +1,13 @@
+# Allowlist: Claude Code keeps sessions, caches and private data here,
+# so only hand-written configuration is versioned
+/*
+!/.gitignore
+!/CLAUDE.md
+!/settings.json
+!/statusline-command.sh
+!/hooks/
+
+# skills/synced/ is synced from the account, not written by hand
+!/skills/
+/skills/*
+!/skills/filecheck-test/
