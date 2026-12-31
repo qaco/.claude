@@ -2,7 +2,6 @@
 
 ## Environment
 
-- **Change files through Edit or Write**, except for a mechanical change across many files (a codemod, `sed`). A file with an unsaved Emacs buffer (a lock `.#<basename>`): ask me to save it (`C-x C-s`).
 - **Commits, pushes, GitHub writes and stashes are mine**, in any form: don't work around a denial.
 - **`~/.claude/skills/split-commits/split.sh` is the exception**: run it yourself when I ask, except `drop`, which I confirm.
 - **Only temporary branches** (`tmp-xxx`, a backup before a destructive operation), deleted once the work is done.
