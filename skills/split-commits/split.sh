@@ -97,10 +97,11 @@ save() {
 }
 
 # Save the working tree as `next` of the split `$1` named `$2`, put the rest
-# on the shelf, and print what the rest holds. The working tree may hold no
-# change, to rework a commit already made.
+# on the shelf, and print the commit's place in the plan, its new files to
+# `git add`, and what the rest holds. The working tree may hold no change, to
+# rework a commit already made.
 shelve() {
-  local ref=$1 name=$2 tree
+  local ref=$1 name=$2 tree made open untracked
   require "$ref/todo"
   if is_set "$ref/shelved" || is_set "$ref/merging"; then
     echo "the rest is not in the working tree: run '$0 unshelve $name' or" \
@@ -112,13 +113,30 @@ shelve() {
   git update-ref "$ref/shelved" "$ref/next"
   echo "the rest is on the shelf; the working tree holds the commit being" \
     "prepared"
+  made=$(plan_lines "$ref" '^\[x\] ')
+  open=$(plan_lines "$ref" '^\[ \] ')
+  if [ "$open" -gt 0 ]; then
+    echo "commit $((made + 1)) of $((made + open)), $((open - 1)) to follow:" \
+      "$(plan_of "$ref" | grep -m 1 '^\[ \] ')"
+  fi
+  untracked=$(new_files_left_untracked "$ref")
+  if [ -n "$untracked" ]; then
+    echo "new files to git add:"
+    printf '%s\n' "$untracked"
+  fi
   echo "the rest:"
   git diff --stat "$ref/next" "$ref/todo"
 }
 
+# Print how many lines of the plan of the split `$1` match the pattern `$2`.
+plan_lines() {
+  plan_of "$1" | grep -c -- "$2" || true
+}
+
 # Bring the rest of the split `$1` named `$2` back into the working tree,
-# three-way, then save everything as `todo`, keeping the plan. Further
-# arguments are `--exclude <path>` pairs, passed to `git apply`.
+# three-way, then save everything as `todo`, keeping the plan, and say when the
+# rest and the plan's `[ ]` lines disagree. Further arguments are `--exclude
+# <path>` pairs, passed to `git apply`.
 unshelve() {
   local ref=$1 name=$2 plan report tree index path new_path
   shift 2
@@ -156,6 +174,9 @@ unshelve() {
       commit_state "$ref/todo" "$tree" HEAD "$plan"
       echo "the rest is empty; the working tree's changes are saved"
     fi
+    if [ "$(plan_lines "$ref" '^\[ \] ')" -gt 0 ]; then
+      echo "but the plan still has [ ] lines: the rest lacks their commits"
+    fi
     return
   fi
 
@@ -178,6 +199,9 @@ unshelve() {
     fi
     save_state "$ref/todo" "$plan"
     echo "the rest is back; the changes are unstaged"
+    if [ "$(plan_lines "$ref" '^\[ \] ')" -eq 0 ]; then
+      echo "but the plan has no [ ] line left to describe it"
+    fi
     return
   fi
 
@@ -214,9 +238,10 @@ set_plan() {
   write_plan "$ref" "$plan"
 }
 
-# Print the plan of the split `$1` named `$2`, then its phase.
+# Print the plan of the split `$1` named `$2`, then its phase. When the working
+# tree should hold the whole rest, print how it differs from `todo`.
 show() {
-  local ref=$1 name=$2
+  local ref=$1 name=$2 tree
   require "$ref/todo"
   # The substitution drops the plan's trailing blank lines.
   printf '%s\n\n' "$(plan_of "$ref")"
@@ -228,18 +253,30 @@ show() {
       "rest is on the shelf"
   else
     echo "phase: the working tree holds the whole rest"
+    tree=$(worktree_tree)
+    if [ "$tree" != "$(git rev-parse "$ref/todo^{tree}")" ]; then
+      echo "but differs from it, maybe by a carve cut short:"
+      git diff --stat "$ref/todo" "$tree"
+    fi
   fi
 }
 
 # Replace the first line of the plan of the split `$1` whose commit is not made
 # yet ("[ ] <subject>...") by HEAD's hash and subject ("[x] <hash> <subject>"):
 # the user may have committed under another subject. Refuse when nothing was
-# committed since `shelve`, or when HEAD is already in the plan.
+# committed since `shelve`, when HEAD changes none of the prepared commit's
+# files, or when HEAD is already in the plan. Then report what the commit and
+# the working tree hold beyond the prepared commit.
 mark_done() {
   local ref=$1 hash subject plan line marked="" found=false
   require "$ref/todo" "$ref/next"
   if [ "$(git rev-parse HEAD)" = "$(git rev-parse "$ref/next^1")" ]; then
     echo "nothing was committed since the commit was prepared" >&2
+    exit 1
+  fi
+  if ! head_shares_a_file_with_next "$ref"; then
+    echo "HEAD changes none of the prepared commit's files: a pull or a" \
+      "rebase may have moved it" >&2
     exit 1
   fi
   hash=$(git rev-parse --short=12 HEAD)
@@ -261,6 +298,61 @@ mark_done() {
     exit 1
   fi
   write_plan "$ref" "$marked"
+  report_commit "$ref"
+}
+
+# Report what HEAD and the working tree hold beyond the prepared commit of the
+# split `$1`: the edits made since `shelve` on its files, its new files left
+# untracked, the staged changes, and any other change.
+report_commit() {
+  local ref=$1 untracked staged status
+  echo "edits since shelve on the prepared commit's files:"
+  git diff --no-renames --name-only -z "$ref/next^1" "$ref/next" |
+    xargs -0 git diff --stat "$ref/next" HEAD --
+  untracked=$(new_files_left_untracked "$ref")
+  if [ -n "$untracked" ]; then
+    echo "new files of the prepared commit left untracked, out of HEAD:"
+    printf '%s\n' "$untracked"
+  fi
+  staged=$(git diff --cached --name-only)
+  if [ -n "$staged" ]; then
+    echo "staged changes, which unshelve unstages:"
+    printf '%s\n' "$staged"
+  fi
+  status=$(git status --short)
+  if [ -n "$status" ]; then
+    echo "changes in the working tree:"
+    printf '%s\n' "$status"
+  fi
+}
+
+# Succeed when HEAD changes one of the files the prepared commit of the split
+# `$1` changes, or when that commit changes none.
+head_shares_a_file_with_next() {
+  local ref=$1 next_files head_files path
+  next_files=$(git diff --no-renames --name-only "$ref/next^1" "$ref/next")
+  head_files=$(git diff --no-renames --name-only HEAD^ HEAD)
+  if [ -z "$next_files" ]; then
+    return 0
+  fi
+  while IFS= read -r path; do
+    if grep -qxF -- "$path" <<<"$head_files"; then
+      return 0
+    fi
+  done <<<"$next_files"
+  return 1
+}
+
+# Print the files the prepared commit of the split `$1` adds that the index
+# does not track: `git commit -a` leaves them out.
+new_files_left_untracked() {
+  local ref=$1 path
+  while IFS= read -r -d '' path; do
+    if ! git ls-files --error-unmatch -- "$path" >/dev/null 2>&1; then
+      echo "$path"
+    fi
+  done < <(git diff --no-renames --name-only -z --diff-filter=A \
+    "$ref/next^1" "$ref/next")
 }
 
 # Delete the states and markers of the split `$1` named `$2`. With `$3`
