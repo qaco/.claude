@@ -14,7 +14,7 @@ Run the tool and copy the **real** output before writing or editing any CHECK. G
 ## Layout
 
 - **Interleave per case: each input, then its own CHECK block right after it.** FileCheck only cares about the relative order of CHECKs, so this is for readability: each case's assertions sit next to what they assert.
-- One comment above each case, and one above each step of its CHECK block whose intent is not obvious (see "Comments").
+- When comments are asked for: one above each case, and one above each step of its CHECK block whose intent is not obvious (see "Comments").
 - **Name each case after its shape** (the ops it combines, in reading order), the same information as the *Shape* of its comment, plus the property that sets it apart when another case shares that shape.
 - **Start each case's CHECK block with `CHECK-LABEL`** on its function, ending with the delimiter that follows the name (`// CHECK-LABEL: func.func @name(`): it splits the output so a mismatch in one case can't be satisfied by text from another, and errors point at the right case. The delimiter matters because FileCheck matches substrings: without it, the label of `@f` also matches `@f_wide`.
 - With several independent MLIR cases, consider `-split-input-file` in the RUN line and `// -----` between cases, so each is processed in isolation (follow the file's or directory's existing choice).

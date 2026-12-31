@@ -26,23 +26,10 @@ A project's CLAUDE.md overrides this file.
 - **One decision, one block**: a choice among alternatives is one `if` / `elif` / `else` chain, not a run of early `continue`s; a guard clause is fine; a choice over a closed set of kinds names every case and fails on any other.
 - **Visible data flow**: build a result explicitly, never through an alias the syntax hides; a value that functions only hand on belongs to the object it describes or to the one function that reads it.
 - **Names say what they denote**: the notion at its level, not its structure nor its type, and exactly what it holds; explicit over idiomatic abbreviations, consistent with their neighbors, never two that differ only by punctuation; a pair passed between functions or a group of parameters that recurs gets a named type; a test is named after what it exercises.
+- **No comments unless I ask**: names, types and the structure of the code show its intent and its mechanism; when a reader would need a comment to follow them, rename, extract or restructure instead. Existing comments stay.
 - **A change also removes what it made useless**: a type, helper or flag that lost its reason, or a list a type already enumerates; a check stays unless its failure became impossible.
 - **One notion per type, one level per module**: two kinds with different contracts get two types, not a flag; split a module whose parts different callers import, and merge modules always imported together.
 - **Top-down order** in code you write or move: put the entry point first and each helper after its caller, in the order they are called; the language may require a constant, a type or an alias to come before its first use, which overrides this order; keep parallel declarations (two registries, two cases) next to each other.
-
-## Code comments
-
-- **A comment earns its place**: write one only when the code (names, types) cannot say it; the test is whether a maintainer, without it, would misread or misuse the code, or "fix" it wrongly. Prefer a better name to a comment.
-- **Intent over paraphrase**: say why, not what the lines visibly do; a choice names the alternative it rejects and what it gives up; match the surrounding comment format.
-- **Readable where it stands**: it holds without the diff, the conversation or the code's history; it names the fact it relies on, never the line or the earlier branch that establishes it; when a test covers several cases but its comment names one, the comment says why that one.
-- **Words the maintainer knows**: the reader maintains the code and knows its language, the domains it works in and the notions the project's declarations define; use that vocabulary. A term coined while writing the code, or borrowed from a domain the code does not work in, is replaced by what it denotes; an abbreviation outside that vocabulary is expanded in the comment that uses it. A paraphrase longer or vaguer than the term it avoids is worse than the term. A term is not kept because the comment being changed used it.
-- **Clear sentences**: no ellipsis, no reference without a clear antecedent, no compression that needs a second reading.
-- **Shorter by saying less**: cut ideas the reader does not need, never the words that make a sentence readable.
-- **One home per fact, at its altitude**: the declaration states the contract, the definition the mechanism, a field what it marks, a test the behavior it observes rather than how the code produces it; the effect of a value is explained where it is acted on, not where it is declared.
-- **Every claim checked, every verb exact**: a comment states only what the code, its documentation or a run confirms, or says what the claim rests on; it uses the verb that says exactly that.
-- **An example earns its place**: it states the types and values it relies on and is a case the commented lines handle; otherwise complete it or drop it.
-- **Parallel cases, parallel sentences**: comments on cases that look alike (test cases, sibling branches) share the same sentence except where they differ, so each shows what sets its case apart; a case keeps its own reason.
-- **One intent per step**: a step that needs a comment gets its own short line above it, not a sentence in a block comment that covers several steps.
 
 ## Communication
 
