@@ -37,7 +37,6 @@ pull = {}
 update-ref = {}
 filter-branch = {}
 replace = {}
-rm = { with_args = ["-f", "--force"] }
 mv = { with_args = ["-f", "--force"] }
 
 [git.ask]
@@ -87,8 +86,10 @@ update-index = { without_args = ["--assume-unchanged", "--skip-worktree",
                                  "--force-remove"] }
 restore = { with_args = ["--staged", "-S"], without_args = ["--worktree", "-W"] }
 apply = { with_args = ["--cached", "--index"] }
-rm = { without_args = ["-f", "--force"] }
 mv = { without_args = ["-f", "--force"] }
+
+# Removal, forced included, which drops the uncommitted changes of a removed file.
+rm = {}
 
 # Every checkout but a forced one: without -f, git refuses to switch branches
 # over uncommitted changes.
@@ -100,7 +101,6 @@ deny = [
   "git cherry-pick abc123",
   "git stash -m list",
   "git tag -- -v1",
-  "git rm -rf dir",
   "git branch -D feature",
   "git branch --del --force feature",
   "git branch -df feature",
@@ -115,6 +115,7 @@ allow = [
   "git tag -n v1",
   "git restore --staged a.py",
   "git rm -r a",
+  "git rm -rf dir",
   "git checkout HEAD -- a.py",
   "git branch -d tmp-x",
 ]
@@ -311,3 +312,14 @@ silent = ["find . -name '*.o' -delete"]
 
 [sort.allow]
 "*" = { without_args = ["-o", "--output"] }
+
+# Programs that edit files, allowed whatever their arguments.
+[sed.allow]
+"*" = {}
+
+[sed.examples]
+allow = [
+  "sed -n '1,20p' a.txt",
+  "sed -i '' 's/a/b/' a.txt",
+  "sed -i.bak -e 's/a/b/' a.txt",
+]
