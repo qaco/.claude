@@ -75,6 +75,27 @@ test_show_writes_nothing() {
   expect [ "$(git for-each-ref refs/split)" = "$before" ]
 }
 
+test_show_reports_a_carve_cut_short() {
+  split_saved
+  carve_the_first_commit
+  split show
+  expect_printed 'carve cut short'
+  expect_printed ' foo.c '
+}
+
+test_shelve_prints_the_place_of_the_commit_in_the_plan() {
+  split_saved
+  carve_the_first_commit
+  split shelve
+  expect_printed 'commit 1 of 2, 1 to follow: [ ] the first commit'
+}
+
+test_shelve_lists_the_new_files_to_git_add() {
+  split_on_shelf_with_a_new_file
+  expect_printed 'new files to git add:'
+  expect_printed 'new.c'
+}
+
 test_shelve_prints_the_rest() {
   split_on_shelf
   expect_printed ' foo.c '
@@ -94,7 +115,6 @@ test_a_fix_made_before_shelve_is_undone_by_unshelve() {
 
 test_done_marks_the_first_open_line_of_the_plan() {
   split_on_shelf
-  record_plan "[ ] the first commit" "[ ] the rest"
   commit_the_prepared_commit
   split done
   expect_plan_line '^\[x\] [0-9a-f]* the first commit$'
@@ -105,6 +125,40 @@ test_done_refuses_before_a_commit() {
   split_on_shelf
   split done
   expect_refused
+}
+
+test_done_refuses_a_head_that_changes_none_of_the_prepared_files() {
+  split_on_shelf
+  echo "someone else's work" > other.c
+  git add other.c
+  git commit -qm "someone else's work"
+  split done
+  expect_refused
+}
+
+test_done_prints_the_user_edits_since_shelve() {
+  split_on_shelf
+  user_edits_the_prepared_commit
+  commit_the_prepared_commit
+  split done
+  expect_printed ' a.c '
+}
+
+test_done_reports_a_new_file_left_out_of_the_commit() {
+  split_on_shelf_with_a_new_file
+  git commit -qam "the first commit"
+  split done
+  expect_printed 'left untracked'
+  expect_printed 'new.c'
+}
+
+test_done_reports_staged_changes() {
+  split_on_shelf
+  commit_the_prepared_commit
+  user_edits_the_prepared_commit
+  git add a.c
+  split done
+  expect_printed 'staged changes'
 }
 
 test_unshelve_keeps_the_user_edits() {
@@ -176,6 +230,26 @@ test_unshelve_completes_the_split_when_the_rest_is_empty() {
   expect_printed 'the split is complete'
 }
 
+test_unshelve_warns_when_the_plan_outlives_the_rest() {
+  split_saved
+  split shelve
+  commit_the_prepared_commit
+  split done
+  split unshelve
+  expect_printed 'still has [ ] lines'
+}
+
+test_unshelve_warns_when_the_rest_outlives_the_plan() {
+  split_saved
+  record_plan "[ ] the first commit"
+  carve_the_first_commit
+  split shelve
+  commit_the_prepared_commit
+  split done
+  split unshelve
+  expect_printed 'no [ ] line left'
+}
+
 test_drop_refuses_while_the_rest_is_on_the_shelf() {
   split_on_shelf
   split drop
@@ -208,11 +282,19 @@ split_saved() {
   line_20_of_foo "the rest's line"
   echo "a new file of the rest" > new.c
   split save
+  record_plan "[ ] the first commit" "[ ] the rest"
 }
 
 split_on_shelf() {
   split_saved
   carve_the_first_commit
+  split shelve
+}
+
+# A split whose first commit also adds new.c, on the shelf.
+split_on_shelf_with_a_new_file() {
+  split_saved
+  git checkout HEAD -- foo.c
   split shelve
 }
 

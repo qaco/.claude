@@ -75,42 +75,36 @@ Carve and shelve in one go, without handing over to the user: ask any question b
    - *NFC*: compare the output of the repository's tools with the parent's (the commit just made, or `HEAD` for the first), with its comparison tools if any; comparing with `todo` proves nothing when a later commit changes behavior.
    - *When the build overwrites the parent's tools*: copy them before rebuilding.
 5. **Stop with a short report**:
-   - position in the plan, subject ready to paste, behavior or NFC, files touched, new files to `git add` (`git commit -a` skips them);
+   - what `shelve` printed: the commit's place in the plan, how many follow, and the new files to `git add`;
+   - subject ready to paste, behavior or NFC, files touched;
    - what the commit means, to review it without the plan: what was wrong or missing, what it changes, what later commits build on it; for behavior, an input and what the code does with it before and after; for NFC, what changes shape and what that enables;
    - for transition code, a sentence for the commit message saying a later commit replaces it;
    - the verification in one line, with any failure and its output;
-   - fixes made after `shelve` and conflicts resolved;
-   - how many commits follow.
+   - fixes made after `shelve` and conflicts resolved.
 
 ### 4. Go on to the next commit
 
-Once the user has committed (amended or not) and asks for the next one, run the commands of the first two steps in one Bash call.
+Once the user has committed (amended or not) and asks for the next one:
 
-1. **Check the commit and the working tree**:
-   - `git show --stat HEAD` shows the prepared commit's subject and files. When it does not, a pull or a rebase may have moved `HEAD`: ask.
-   - `git status --short` should be empty. For a change there that no report has classified yet, ask whether it is:
-     - *kept out of the split* (a debug print, a local setting): leave it, never carve it away, and name it in every report;
-     - *new work to split*: `split.sh done <name>`, then handle it as a request to add work to the split.
-   - *A staged change* (a letter in the first column) loses its staging, not its content, at `unshelve`: warn the user and wait.
-2. **Compare the commit with `next`**, from the top level: `git diff --no-renames --name-only -z <split>/next^1 <split>/next | xargs -0 git diff --stat <split>/next HEAD --`.
-   - Summarize any difference in one line: your fixes and the user's edits.
-   - *A name these differences remove, rename or hide*: `git grep <name> <split>/todo`, since a new file of the rest using it breaks without a conflict.
-   - *A file of `next` missing from `HEAD` but untracked* was left out, usually by `git commit -a`: suggest `git add` and `git commit --amend`.
-   - *Something the user took out of the commit*: ask whether it is dropped or deferred, since the rest lacks it; put a deferred part back before `unshelve`, from `git show <split>/next:<path>`.
-3. **Mark the commit made**: `split.sh done <name>`. When it refuses, the user has not committed yet: ask.
-4. **Take the rest off the shelf**: `split.sh unshelve <name>`. When it stops, handle the stop before carving:
+1. **Mark the commit made**: `split.sh done <name>`. When it refuses, ask: either the user has not committed yet, or a pull or a rebase moved `HEAD`.
+2. **Read what `done` reports**:
+   - *Edits since shelve*: summarize them in one line, your fixes and the user's edits. When they remove, rename or hide a name, `git grep <name> <split>/todo`, since a new file of the rest using it breaks without a conflict. When the user took something out of the commit, ask whether it is dropped or deferred, since the rest lacks it, and put a deferred part back before `unshelve`, from `git show <split>/next:<path>`.
+   - *New files left untracked*: suggest `git add` and `git commit --amend`.
+   - *Staged changes*: they lose their staging, not their content, at `unshelve`: warn the user and wait.
+   - *Changes in the working tree*: for one that no report has classified yet, ask whether it is kept out of the split (a debug print, a local setting), which you leave, never carve away and name in every report, or new work to split, which you add to the split instead of going on.
+3. **Take the rest off the shelf**: `split.sh unshelve <name>`. When it stops, handle the stop before carving:
    - *Conflicts*: keep both sides of a file when nothing is lost, with the file and its resolution in one line of the next report. When they pull apart, one undoing, replacing or voiding the other (a function the user renamed and the rest deletes), show both versions and your resolution, and wait. Then `git add` each file, build and run the tests the repository names for them, and `split.sh save <name>`.
    - *Nothing applied*: one side deleted or renamed a file the other changed. Show the user both sides and ask, unless the plan deletes the file and the user's change is committed: then delete it and say so in the next report. Then `split.sh unshelve <name> --exclude <path>`, apply the decision to that file, the rest's version being `git show <split>/todo:<path>`, and `split.sh save <name>`.
-5. **Go on**:
+4. **Go on**:
    - *The split is complete*, as `unshelve` says: offer `split.sh drop <name>`.
-   - *The rest is empty while `[ ]` lines remain, or holds what no `[ ]` line describes*: ask whether that is new work or changes kept aside.
+   - *`unshelve` says the rest and the plan disagree*: ask whether the difference is new work or changes kept aside.
    - Otherwise, prepare the next commit.
 
 ## Other requests
 
 - *"Let's resume the split"*, in a new session:
   - find the split with `git for-each-ref refs/split`, then `split.sh show <name>`;
-  - when `show` says the working tree holds the whole rest, compare it with `todo` first (`git diff --stat <split>/todo`, `git status --short`): a carve cut short removed part of it, which `git checkout <split>/todo -- <paths>` brings back;
+  - when `show` reports a working tree that differs from `todo`, by a carve cut short, bring the missing part back with `git checkout <split>/todo -- <paths>`;
   - go on from the phase `show` gives.
 - *"Bring the rest back", "Abandon the split"*: `split.sh unshelve <name>`; to abandon, then offer `drop`, which leaves the rest in the working tree.
 - *"Add this to the split", "Merge these two commits", "Change the plan"*:
